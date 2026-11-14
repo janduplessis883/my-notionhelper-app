@@ -11,6 +11,10 @@ requests
 loguru
 pymupdf
 openai
+langchain
+langchain-core
+langchain-openai
+python-dotenv
 pypdf
 streamlit-shadcn-ui
 marker-pdf
