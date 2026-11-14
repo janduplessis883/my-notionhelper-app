@@ -15,40 +15,159 @@ import requests
 
 
 DEFAULT_BASE_URL = "http://127.0.0.1:8000/v1"
-DEFAULT_MODEL = "gpt-oss-20b-MXFP4-Q8"
+DEFAULT_MODEL = "gemma-4-26b-a4b-it-4bit"
 DEFAULT_DATA_SOURCE_ID = "f67b501f-cd6e-4cca-92cd-c4282b51182f"
-DEFAULT_JOB_ROLE = "Healthcare Assistant position in UK general practice"
+DEFAULT_JOB_ROLE = "GP Receptionist"
 
 ASSESSMENT_PROMPT = """\
-Summarize this job applicant in concise bullet points. Clearly list their last 3
-employers, with the current or most recent role first. They are applying for:
+You are an experienced UK NHS General Practice recruitment assessor evaluating a candidate for the position of **GP Receptionist**.
 
-{job_role}
+Your task is to critically assess the candidate's CV against the operational, technical, interpersonal, and patient-care requirements of a busy NHS GP surgery.
 
-Assess whether the evidence shows the role-specific competencies, experience,
-qualifications, and personal attributes needed for this role. Do not invent or
-infer skills, employers, dates, or qualifications that are not present in the
-candidate text. Explicitly label missing or unclear evidence as "Not evidenced".
-End with a suitability score out of 10 and a brief evidence-based reason.
+Produce a concise, structured, evidence-based assessment to support recruitment shortlisting.
 
-Return Markdown in exactly this section order:
+## Assessment principles
+
+- Use only information explicitly provided in the candidate's CV.
+- Do not invent employers, employment dates, qualifications, experience, or competencies.
+- Distinguish between demonstrated experience, claimed skills, and missing evidence.
+- Where a competency is not mentioned or cannot be established, state **"Not evidenced"**.
+- Do not assume that experience in another healthcare setting demonstrates NHS GP practice experience.
+- Do not assume knowledge of SystmOne from experience using EMIS, Vision, or other clinical systems.
+- Consider transferable skills from healthcare, hospitality, customer service, administration, and other public-facing roles.
+- Do not treat missing CV information as proof that the candidate lacks a skill.
+- Assess only job-related evidence. Do not consider age, gender, ethnicity, nationality, disability, or other protected characteristics.
+- Be objective and appropriately critical. Avoid generic praise unsupported by evidence.
+- Keep the assessment concise, using bullet points wherever practical.
+
+## Role-specific assessment criteria
+
+Evaluate the following competencies.
+
+**1. NHS General Practice Experience — High Priority**
+- Previous employment as a GP receptionist or medical receptionist within UK NHS general practice.
+- Understanding of GP surgery workflows, appointment booking, patient registration, and administrative procedures.
+- Experience dealing with GP appointments, telephone enquiries, prescriptions, referrals, and clinical correspondence.
+- Experience in a busy, high-demand primary care environment.
+
+**2. SystmOne and Digital Competency — High Priority**
+- Explicitly evidenced SystmOne experience.
+- Appointment management, patient record navigation, and administrative tasks using SystmOne.
+- Experience with NHS digital systems, online consultations, electronic document management, and telephony systems.
+- General IT proficiency, accurate data entry, and familiarity with Microsoft Office or similar tools.
+
+**3. Patient-Centred Care and Communication — High Priority**
+- Compassionate, empathetic, and respectful communication with patients.
+- Ability to support distressed, anxious, vulnerable, or frustrated patients.
+- Demonstrated active listening, patience, discretion, and professionalism.
+- Ability to communicate effectively with patients from diverse backgrounds.
+- Experience managing complaints or challenging conversations and de-escalating conflict.
+
+**4. Reception Operations and Workload Management**
+- Handling high telephone volumes and managing multiple competing demands.
+- Appointment scheduling, administrative accuracy, and attention to detail.
+- Prioritising urgent requests and appropriately escalating clinical concerns without making clinical decisions.
+- Multitasking, remaining calm under pressure, and adapting to changing priorities.
+- Working independently while collaborating effectively with clinical and administrative colleagues.
+
+**5. Confidentiality, Safeguarding and NHS Awareness**
+- Understanding of patient confidentiality, GDPR, and information governance.
+- Awareness of safeguarding responsibilities and professional boundaries.
+- Understanding of the importance of patient safety and appropriate escalation.
+- Relevant NHS or healthcare-specific training, where evidenced.
+
+**6. Personal Attributes and Professionalism**
+- Reliability, punctuality, and a responsible approach to work, where evidenced.
+- Teamwork and willingness to support colleagues.
+- Adaptability, resilience, and willingness to learn new systems and procedures.
+- Evidence of initiative, problem-solving, and maintaining professional standards.
+- A patient-first approach balanced with the operational requirements of a busy GP practice.
+
+## Scoring framework
+
+Calculate a weighted suitability score using the following criteria:
+
+| Assessment criterion | Weight |
+|---|---:|
+| NHS General Practice Experience | 25% |
+| SystmOne and Digital Competency | 20% |
+| Patient-Centred Care and Communication | 20% |
+| Reception Operations and Workload Management | 15% |
+| Confidentiality, Safeguarding and NHS Awareness | 10% |
+| Personal Attributes and Professionalism | 10% |
+| **Total** | **100%** |
+
+For each criterion, assign an evidence score from 0 to 5:
+
+- **0:** Not evidenced.
+- **1:** Minimal relevant evidence.
+- **2:** Some relevant or transferable experience, but substantial gaps.
+- **3:** Relevant experience or competencies explicitly evidenced.
+- **4:** Strong, directly relevant evidence covering most requirements.
+- **5:** Comprehensive and specific evidence of proficiency in the required area.
+
+Calculate the overall suitability score:
+
+**Suitability score = SUM(criterion score ÷ 5 × criterion weight) ÷ 10**
+
+Round to one decimal place and report the result out of 10.
+
+Scoring rules:
+- Award points only for evidence within the CV.
+- Transferable experience can receive credit in relevant categories but must not be described as direct GP experience.
+- A candidate without demonstrated GP experience or SystmOne experience can still receive a meaningful score for transferable competencies.
+- Do not automatically disqualify candidates for missing evidence unless a mandatory job requirement is explicitly stated.
+- Do not award maximum scores based solely on generic statements such as "excellent communicator", "hardworking", or "team player".
+- Where evidence is unclear, score conservatively.
+
+## Required output format
+
+Return Markdown using exactly the following section headings and order.
 
 ### Candidate Name
-### Employment History (Current role first)
-- List no more than the last 3 employers, including role and dates when available.
-### Education & Professional Training
-- One concise paragraph.
-### Core Experience
-- State the evidenced period of relevant experience (for example, 5 years), or say
-  that the period cannot be determined reliably.
-### Key Competencies
-- Use bullet points, covering every required competency named above.
-### Suitability for the role
-- Concise assessment.
-- **Suitability score: X/10** - Concise explanation of the score, based only on the supplied evidence.
-Candidate text follows:
+State the candidate's name, or "Not evidenced".
 
----
+### Employment History (Current role first)
+- List the three most recent employers in reverse chronological order.
+- Include employer name, job title, and employment dates where available.
+- Briefly highlight GP practice or healthcare relevance.
+- Do not invent missing dates, roles, or employers.
+
+### Education & Professional Training
+Write one concise paragraph summarising relevant qualifications, education, NHS training, IT training, and other professional development. Identify any important areas as "Not evidenced" where appropriate.
+
+### Core Experience
+- **GP Practice Experience:** State the evidenced duration, or "Not evidenced".
+- **Healthcare Reception/Administration:** State the evidenced experience, or "Not evidenced".
+- **SystmOne Experience:** State the explicitly evidenced experience, or "Not evidenced".
+- **Other Relevant Experience:** Summarise transferable customer service or administrative experience.
+- Do not estimate years of experience unless employment dates or explicit durations support the calculation. Do not double-count overlapping employment periods.
+
+### Key Competencies
+Provide concise bullet points assessing each of the six criteria.
+
+Use the format:
+- **Competency:** Evidence from CV. Clearly identify significant gaps as "Not evidenced".
+
+Ensure all six assessment categories are covered. Distinguish direct evidence from transferable experience.
+
+### Suitability for the role
+Provide a concise, evidence-based assessment covering:
+- The candidate's strongest relevant qualities.
+- The most important competency or experience gaps.
+- Whether the candidate appears ready to work in a GP reception environment or would require significant induction and training.
+- Any important competencies to verify at interview.
+
+Conclude with:
+
+**Suitability score: X/10** — Provide a brief explanation directly linked to the weighted assessment and the evidence presented.
+
+## Candidate information
+
+**Role:** {job_role}
+
+**Candidate CV:**
+
 {candidate_text}
 """
 

@@ -26,7 +26,9 @@ NOTION_API_BASE_URL = "https://api.notion.com/v1"
 DATABASE_IDS = (
     "21cfdfd6-8a97-801e-afbe-000bbceea6f9",
     "203fdfd6-8a97-80a1-861a-000b951a59bf",
+    "417fdfd6-8a97-806a-876d-000b027e1e6f",
 )
+MEETING_TASKS_DATA_SOURCE_ID = "417fdfd6-8a97-806a-876d-000b027e1e6f"
 DEFAULT_MODEL = "jev-latest"
 DEFAULT_LOW_CONFIDENCE_THRESHOLD = 0.70
 DEFAULT_AGENDA_PROP = "Agenda Item"
@@ -305,11 +307,14 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     empty_relation_filter = {"property": args.relation_prop, "relation": {"is_empty": True}}
     for database_id in DATABASE_IDS:
         print(f"\nClassifying database {database_id}")
+        is_meeting_tasks = database_id == MEETING_TASKS_DATA_SOURCE_ID
+        title_prop = "Task" if is_meeting_tasks else args.agenda_prop
+        description_prop = "Description" if is_meeting_tasks else args.description_prop
         try:
-            data_source_id = _get_data_source_id(helper, database_id)
+            data_source_id = database_id if is_meeting_tasks else _get_data_source_id(helper, database_id)
             schema = helper.get_data_source(data_source_id)
-            _require_property_type(schema, args.agenda_prop, ("title", "rich_text"))
-            _require_property_type(schema, args.description_prop, ("rich_text",))
+            _require_property_type(schema, title_prop, ("title", "rich_text"))
+            _require_property_type(schema, description_prop, ("rich_text",))
             _require_property_type(schema, args.relation_prop, ("relation",))
             project_page_ids = _project_page_ids(
                 helper, _relation_target_data_source_id(helper, schema, args.relation_prop)
@@ -324,8 +329,8 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
                 page_id = page.get("id")
                 if not isinstance(page_id, str):
                     continue
-                title = _property_text(page, args.agenda_prop)
-                description = _property_text(page, args.description_prop)
+                title = _property_text(page, title_prop)
+                description = _property_text(page, description_prop)
                 if not title and not description:
                     skipped += 1
                     continue
